@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Mining Hashrate Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --success-color: #22c55e;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #475569;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-color), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 8px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .refresh-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn.loading .icon {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .address-section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .address-section h2 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+
+        .address-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .address-input {
+            flex: 1;
+            min-width: 300px;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: border-color 0.3s;
+        }
+
+        .address-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .pool-select {
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        .add-btn {
+            background: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .add-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .saved-addresses {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .address-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-tertiary);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .address-tag .pool-name {
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .address-tag .remove-btn {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 0;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .address-tag .remove-btn:hover {
+            opacity: 1;
+        }
+
+        .pools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        .pool-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .pool-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pool-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .pool-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .pool-status.online {
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--success-color);
+        }
+
+        .pool-status.offline {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        .pool-status.loading {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+
+        .pool-content {
+            padding: 20px;
+        }
+
+        .pool-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-value.hashrate {
+            color: var(--accent-color);
+        }
+
+        .workers-section h3 {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .workers-list {
+            max-height: 300px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .worker-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+
+        .worker-item:hover {
+            background: var(--border-color);
+            box-shadow: var(--shadow);
+        }
+
+        .worker-item.offline {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid var(--danger-color);
+        }
+
+        .worker-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .worker-item.offline .worker-name {
+            color: var(--danger-color);
+        }
+
+        .worker-hashrate {
+            font-weight: 600;
+            color: var(--success-color);
+        }
+
+        .worker-item.offline .worker-hashrate {
+            color: var(--danger-color);
+        }
+
+        .no-workers {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger-color);
+            border-radius: 8px;
+            padding: 15px;
+            color: var(--danger-color);
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .last-updated {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+
+        .cors-notice {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--warning-color);
+        }
+
+        .cors-notice strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .pools-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .address-form {
+                flex-direction: column;
+            }
+
+            .address-input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Crypto Mining Hashrate Dashboard</h1>
+            <div class="header-controls">
+                <button class="theme-toggle" onclick="toggleTheme()">
+                    <span class="icon">🌙</span>
+                    <span class="label">Dark Mode</span>
+                </button>
+                <button class="refresh-btn" onclick="refreshAllPools()">
+                    <span class="icon">↻</span>
+                    Refresh All
+                </button>
+            </div>
+        </header>
+
+
+        <div class="address-section">
+            <h2>Add Bitcoin Address to Monitor</h2>
+            <div class="address-form">
+                <input type="text" class="address-input" id="addressInput"
+                       placeholder="Enter Bitcoin address (e.g., bc1q... or 1A1z...)" />
+                <select class="pool-select" id="poolSelect">
+                    <option value="solohash">SoloHash.co.uk</option>
+                    <option value="luckymonster">LuckyMonster.pro</option>
+                    <option value="solopool">btc.SoloPool.org</option>
+                </select>
+                <button class="add-btn" onclick="addAddress()">+ Add Address</button>
+            </div>
+            <div class="saved-addresses" id="savedAddresses"></div>
+        </div>
+
+        <div class="pools-grid" id="poolsGrid"></div>
+
+        <div class="last-updated" id="lastUpdated"></div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION - Add your addresses here
+        // ============================================
+        const CONFIG = {
+            // Add your Bitcoin addresses for each pool
+            // Format: { pool: 'poolname', address: 'your-btc-address' }
+            addresses: [
+                // Example:
+                // { pool: 'solohash', address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh' },
+                // { pool: 'luckymonster', address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa' },
+                // { pool: 'solopool', address: 'bc1qexampleaddress123' },
+            ],
+
+            // Refresh interval in milliseconds (default: 5 minutes)
+            refreshInterval: 300000,
+
+            // CORS proxy URL (leave empty to try direct requests first)
+            // Popular options: 'https://corsproxy.io/?', 'https://api.allorigins.win/raw?url='
+            corsProxy: 'https://corsproxy.io/?url='
+        };
+
+        // ============================================
+        // POOL DEFINITIONS
+        // ============================================
+        const POOLS = {
+            solohash: {
+                name: 'SoloHash.co.uk',
+                baseUrl: 'https://api.solohash.co.uk',
+                apiEndpoints: [
+                    '/api/v1/miners/{address}'
+                ],
+                color: '#3b82f6',
+                parser: 'solohash'
+            },
+            luckymonster: {
+                name: 'LuckyMonster.pro',
+                baseUrl: 'https://luckymonster.pro',
+                apiEndpoints: [
+                    '/api/account?currency=btc&address={address}'
+                ],
+                color: '#8b5cf6',
+                parser: 'luckymonster'
+            },
+            solopool: {
+                name: 'btc.SoloPool.org',
+                baseUrl: 'https://btc.solopool.org',
+                apiEndpoints: [
+                    '/api/accounts/{address}'
+                ],
+                color: '#f59e0b',
+                parser: 'solopool'
+            }
+        };
+
+        // ============================================
+        // STATE MANAGEMENT
+        // ============================================
+        let monitoredAddresses = [...CONFIG.addresses];
+        let poolData = {};
+        let isRefreshing = false;
+
+        // ============================================
+        // THEME MANAGEMENT
+        // ============================================
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', newTheme);
+
+            const toggle = document.querySelector('.theme-toggle');
+            toggle.innerHTML = newTheme === 'dark'
+                ? '<span class="icon">☀️</span><span class="label">Light Mode</span>'
+                : '<span class="icon">🌙</span><span class="label">Dark Mode</span>';
+
+            localStorage.setItem('theme', newTheme);
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.body.setAttribute('data-theme', savedTheme);
+
+            const toggle = document.querySelector('.theme-toggle');
+            toggle.innerHTML = savedTheme === 'dark'
+                ? '<span class="icon">☀️</span><span class="label">Light Mode</span>'
+                : '<span class="icon">🌙</span><span class="label">Dark Mode</span>';
+        }
+
+        // ============================================
+        // ADDRESS MANAGEMENT
+        // ============================================
+        function addAddress() {
+            const input = document.getElementById('addressInput');
+            const select = document.getElementById('poolSelect');
+            const address = input.value.trim();
+            const pool = select.value;
+
+            if (!address) {
+                alert('Please enter a Bitcoin address');
+                return;
+            }
+
+            // Basic validation
+            if (!address.match(/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/)) {
+                alert('Please enter a valid Bitcoin address');
+                return;
+            }
+
+            // Check for duplicates
+            const exists = monitoredAddresses.some(
+                a => a.address === address && a.pool === pool
+            );
+            if (exists) {
+                alert('This address is already being monitored for this pool');
+                return;
+            }
+
+            monitoredAddresses.push({ pool, address });
+            input.value = '';
+            saveAddresses();
+            renderSavedAddresses();
+            refreshAllPools();
+        }
+
+        function removeAddress(pool, address) {
+            monitoredAddresses = monitoredAddresses.filter(
+                a => !(a.pool === pool && a.address === address)
+            );
+            saveAddresses();
+            renderSavedAddresses();
+            renderPools();
+        }
+
+        function saveAddresses() {
+            localStorage.setItem('monitoredAddresses', JSON.stringify(monitoredAddresses));
+        }
+
+        function loadAddresses() {
+            const saved = localStorage.getItem('monitoredAddresses');
+            if (saved) {
+                monitoredAddresses = JSON.parse(saved);
+            }
+        }
+
+        function renderSavedAddresses() {
+            const container = document.getElementById('savedAddresses');
+
+            if (monitoredAddresses.length === 0) {
+                container.innerHTML = '<span style="color: var(--text-secondary); font-style: italic;">No addresses added yet</span>';
+                return;
+            }
+
+            container.innerHTML = monitoredAddresses.map(({ pool, address }) => `
+                <div class="address-tag">
+                    <span class="pool-name">${POOLS[pool].name}</span>
+                    <span>${address.substring(0, 8)}...${address.substring(address.length - 6)}</span>
+                    <button class="remove-btn" onclick="removeAddress('${pool}', '${address}')" title="Remove">×</button>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // API FETCHING
+        // ============================================
+        async function fetchWithProxy(url) {
+            // Try direct request first
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    return await response.json();
+                }
+            } catch (e) {
+                // Direct request failed, try with proxy if configured
+            }
+
+            // Try with CORS proxy if configured
+            if (CONFIG.corsProxy) {
+                try {
+                    const proxyUrl = CONFIG.corsProxy + encodeURIComponent(url);
+                    const response = await fetch(proxyUrl);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                } catch (e) {
+                    // Proxy request also failed
+                }
+            }
+
+            throw new Error('Failed to fetch data');
+        }
+
+        async function fetchPoolData(poolKey, address) {
+            const pool = POOLS[poolKey];
+
+            // Try each endpoint until one works
+            for (const endpoint of pool.apiEndpoints) {
+                const url = pool.baseUrl + endpoint.replace('{address}', address);
+                try {
+                    const data = await fetchWithProxy(url);
+                    return parsePoolResponse(poolKey, data);
+                } catch (e) {
+                    continue;
+                }
+            }
+
+            // If all endpoints fail, return error state
+            throw new Error(`Unable to fetch data from ${pool.name}`);
+        }
+
+        function parsePoolResponse(poolKey, data) {
+            const pool = POOLS[poolKey];
+            const parserType = pool.parser || 'generic';
+
+            // Use specific parser based on pool
+            switch (parserType) {
+                case 'solohash':
+                    return parseSoloHashResponse(data);
+                case 'luckymonster':
+                    return parseLuckyMonsterResponse(data);
+                case 'solopool':
+                    return parseSoloPoolResponse(data);
+                default:
+                    return parseGenericResponse(data);
+            }
+        }
+
+        // Helper to check if timestamp is stale (older than threshold in minutes)
+        function isStale(timestamp, thresholdMinutes = 15) {
+            if (!timestamp) return true;
+            const now = Date.now();
+            const lastTime = typeof timestamp === 'string' ? new Date(timestamp).getTime() : timestamp * 1000;
+            const diffMinutes = (now - lastTime) / (1000 * 60);
+            return diffMinutes > thresholdMinutes;
+        }
+
+        function parseSoloHashResponse(data) {
+            const result = {
+                hashrate: 0,
+                hashrateFormatted: '0 H/s',
+                workers: [],
+                totalWorkers: 0,
+                onlineWorkers: 0,
+                balance: 0,
+                paid: 0,
+                bestDifficulty: 0,
+                effort: 0
+            };
+
+            try {
+                // SoloHash returns an array (one entry per coin type)
+                // We'll use the first entry (Bitcoin)
+                const minerData = Array.isArray(data) ? data[0] : data;
+
+                if (!minerData) return result;
+
+                // Extract balance info
+                result.balance = minerData.pendingBalance || 0;
+                result.paid = minerData.totalPaid || 0;
+                result.bestDifficulty = minerData.bestDifficulty || 0;
+                result.effort = minerData.userEffort || 0;
+
+                // Get the performance timestamp to check staleness
+                const perfTimestamp = minerData.performance?.created;
+                const dataIsStale = isStale(perfTimestamp);
+
+                // Extract workers from performance.workers
+                if (minerData.performance && minerData.performance.workers) {
+                    const workersObj = minerData.performance.workers;
+
+                    result.workers = Object.entries(workersObj).map(([name, w]) => {
+                        const hasHashrate = (w.hashrate || 0) > 0;
+                        return {
+                            name: name,
+                            hashrate: w.hashrate || 0,
+                            sharesPerSecond: w.sharesPerSecond || 0,
+                            bestDifficulty: w.bestDifficulty || 0,
+                            lastSeen: perfTimestamp,
+                            online: hasHashrate && !dataIsStale
+                        };
+                    });
+
+                    // Only count hashrate if data is fresh
+                    if (!dataIsStale) {
+                        result.hashrate = result.workers.reduce((sum, w) => sum + w.hashrate, 0);
+                    }
+                }
+
+                result.totalWorkers = result.workers.length;
+                result.onlineWorkers = result.workers.filter(w => w.online).length;
+                result.hashrateFormatted = formatHashrate(result.hashrate);
+
+            } catch (e) {
+                console.error('Error parsing SoloHash response:', e);
+            }
+
+            return result;
+        }
+
+        function parseLuckyMonsterResponse(data) {
+            const result = {
+                hashrate: 0,
+                hashrateFormatted: '0 H/s',
+                workers: [],
+                totalWorkers: 0,
+                onlineWorkers: 0,
+                balance: 0,
+                paid: 0,
+                earned: 0,
+                blocks: 0
+            };
+
+            try {
+                // LuckyMonster wraps data in a 'data' object
+                const minerData = data.data || data;
+
+                if (!minerData || data.success === false) return result;
+
+                // Check if data is stale using the 'updated' timestamp
+                const lastUpdated = data.updated; // Unix timestamp in seconds
+                const dataIsStale = isStale(lastUpdated);
+
+                // Extract total hashrate (only if fresh)
+                result.earned = minerData.earned || 0;
+                result.blocks = (minerData.blocks || []).length;
+
+                // Extract workers array
+                if (minerData.workers && Array.isArray(minerData.workers)) {
+                    result.workers = minerData.workers.map(w => {
+                        const hasHashrate = (w.hashrate || 0) > 0;
+                        return {
+                            name: w.name || 'Unknown',
+                            hashrate: w.hashrate || 0,
+                            blocks: w.blocks || 0,
+                            lastSeen: lastUpdated,
+                            online: hasHashrate && !dataIsStale
+                        };
+                    });
+                }
+
+                // Only count hashrate if data is fresh
+                if (!dataIsStale) {
+                    result.hashrate = minerData.hashrate || 0;
+                }
+
+                result.totalWorkers = result.workers.length;
+                result.onlineWorkers = result.workers.filter(w => w.online).length;
+                result.hashrateFormatted = formatHashrate(result.hashrate);
+
+            } catch (e) {
+                console.error('Error parsing LuckyMonster response:', e);
+            }
+
+            return result;
+        }
+
+        function parseSoloPoolResponse(data) {
+            const result = {
+                hashrate: 0,
+                hashrateFormatted: '0 H/s',
+                workers: [],
+                totalWorkers: 0,
+                onlineWorkers: 0,
+                balance: 0,
+                paid: 0,
+                luck: 0
+            };
+
+            try {
+                if (!data) return result;
+
+                result.paid = data.paymentsTotal || 0;
+                result.luck = data.luck || 0;
+
+                // Extract workers object
+                if (data.workers && typeof data.workers === 'object') {
+                    result.workers = Object.entries(data.workers).map(([name, w]) => {
+                        const lastBeat = w.lastBeat || null;
+                        const workerIsStale = isStale(lastBeat);
+                        const hasHashrate = (w.hr || 0) > 0;
+                        const isOnline = !w.offline && !w.dead && hasHashrate && !workerIsStale;
+
+                        return {
+                            name: name,
+                            hashrate: w.hr || w.hr2 || 0,
+                            lastBeat: lastBeat,
+                            lastSeen: lastBeat,
+                            sharesValid: w.sharesValid || 0,
+                            sharesInvalid: w.sharesInvalid || 0,
+                            sharesStale: w.sharesStale || 0,
+                            offline: w.offline || false,
+                            dead: w.dead || false,
+                            online: isOnline
+                        };
+                    });
+
+                    // Only count hashrate from workers that are actually online
+                    result.hashrate = result.workers
+                        .filter(w => w.online)
+                        .reduce((sum, w) => sum + w.hashrate, 0);
+                }
+
+                result.totalWorkers = data.workersTotal || result.workers.length;
+                result.onlineWorkers = result.workers.filter(w => w.online).length;
+                result.hashrateFormatted = formatHashrate(result.hashrate);
+
+            } catch (e) {
+                console.error('Error parsing SoloPool response:', e);
+            }
+
+            return result;
+        }
+
+        function parseGenericResponse(data) {
+            // Generic parser that handles common pool response formats
+            const result = {
+                hashrate: 0,
+                hashrateFormatted: '0 H/s',
+                workers: [],
+                totalWorkers: 0,
+                onlineWorkers: 0,
+                balance: 0,
+                paid: 0
+            };
+
+            try {
+                // Extract hashrate (try common field names)
+                const hashrateFields = ['hashrate', 'currentHashrate', 'hashRate', 'hash_rate', 'hr', 'hashrateString'];
+                for (const field of hashrateFields) {
+                    if (data[field] !== undefined) {
+                        result.hashrate = parseFloat(data[field]) || 0;
+                        break;
+                    }
+                }
+
+                // Extract workers (try common structures)
+                const workersData = data.workers || data.miners || data.rigs || [];
+
+                if (Array.isArray(workersData)) {
+                    result.workers = workersData.map(w => ({
+                        name: w.name || w.worker || w.rig || w.id || 'Unknown',
+                        hashrate: w.hashrate || w.hr || w.hashRate || 0,
+                        lastShare: w.lastShare || w.last_share || w.lastSeen || null,
+                        online: (w.hashrate || w.hr || 0) > 0
+                    }));
+                } else if (typeof workersData === 'object') {
+                    result.workers = Object.entries(workersData).map(([name, w]) => ({
+                        name: name,
+                        hashrate: w.hashrate || w.hr || (typeof w === 'number' ? w : 0),
+                        lastShare: w.lastShare || w.last_share || null,
+                        online: (w.hashrate || w.hr || (typeof w === 'number' ? w : 0)) > 0
+                    }));
+                }
+
+                result.totalWorkers = result.workers.length;
+                result.onlineWorkers = result.workers.filter(w => w.online).length;
+                result.hashrateFormatted = formatHashrate(result.hashrate);
+
+                // Extract balance info
+                result.balance = data.balance || data.unpaid || 0;
+                result.paid = data.paid || data.totalPaid || 0;
+
+            } catch (e) {
+                console.error('Error parsing pool response:', e);
+            }
+
+            return result;
+        }
+
+        function formatHashrate(hashrate) {
+            if (!hashrate || hashrate === 0) return '0 H/s';
+
+            const units = ['H/s', 'KH/s', 'MH/s', 'GH/s', 'TH/s', 'PH/s', 'EH/s'];
+            let unitIndex = 0;
+            let value = hashrate;
+
+            while (value >= 1000 && unitIndex < units.length - 1) {
+                value /= 1000;
+                unitIndex++;
+            }
+
+            return `${value.toFixed(2)} ${units[unitIndex]}`;
+        }
+
+        // ============================================
+        // RENDERING
+        // ============================================
+        function renderPools() {
+            const grid = document.getElementById('poolsGrid');
+            const groupedByPool = {};
+
+            // Group addresses by pool
+            for (const poolKey of Object.keys(POOLS)) {
+                groupedByPool[poolKey] = monitoredAddresses.filter(a => a.pool === poolKey);
+            }
+
+            // Only render pools that have addresses
+            const activePools = Object.entries(groupedByPool).filter(([_, addresses]) => addresses.length > 0);
+
+            if (activePools.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 60px; color: var(--text-secondary);">
+                        <div style="font-size: 3rem; margin-bottom: 15px;">📊</div>
+                        <h3 style="margin-bottom: 10px;">No Addresses Configured</h3>
+                        <p>Add a Bitcoin address above to start monitoring your miners.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = activePools.map(([poolKey, addresses]) => {
+                const pool = POOLS[poolKey];
+                const data = poolData[poolKey] || {};
+
+                // Aggregate data from all addresses for this pool
+                let totalHashrate = 0;
+                let allWorkers = [];
+                let hasError = false;
+                let errorMessage = '';
+
+                addresses.forEach(({ address }) => {
+                    const addrData = data[address];
+                    if (addrData) {
+                        if (addrData.error) {
+                            hasError = true;
+                            errorMessage = addrData.error;
+                        } else {
+                            totalHashrate += addrData.hashrate || 0;
+                            allWorkers = [...allWorkers, ...(addrData.workers || [])];
+                        }
+                    }
+                });
+
+                const onlineWorkers = allWorkers.filter(w => w.online).length;
+                const offlineWorkers = allWorkers.filter(w => !w.online).length;
+                const status = data.loading ? 'loading' : (hasError ? 'offline' : 'online');
+                const statusText = data.loading ? 'Loading...' : (hasError ? 'Error' : 'Connected');
+
+                return `
+                    <div class="pool-card">
+                        <div class="pool-header" style="border-left: 4px solid ${pool.color};">
+                            <h2>${pool.name}</h2>
+                            <span class="pool-status ${status}">${statusText}</span>
+                        </div>
+                        <div class="pool-content">
+                            <div class="pool-stats">
+                                <div class="stat-box">
+                                    <div class="stat-label">Total Hashrate</div>
+                                    <div class="stat-value hashrate">${formatHashrate(totalHashrate)}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Workers</div>
+                                    <div class="stat-value">
+                                        <span style="color: var(--success-color)">${onlineWorkers}</span>
+                                        ${offlineWorkers > 0 ? `<span style="color: var(--danger-color)"> / ${offlineWorkers} offline</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="workers-section">
+                                <h3>👷 Workers</h3>
+                                <div class="workers-list">
+                                    ${allWorkers.length > 0 ? allWorkers.map(worker => `
+                                        <div class="worker-item ${worker.online ? '' : 'offline'}">
+                                            <span class="worker-name">${worker.name}</span>
+                                            <span class="worker-hashrate">${formatHashrate(worker.hashrate)}</span>
+                                        </div>
+                                    `).join('') : `
+                                        <div class="no-workers">
+                                            ${hasError ? 'Unable to fetch worker data' : 'No workers found'}
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+
+                            ${hasError ? `
+                                <div class="error-message">
+                                    <strong>Error:</strong> ${errorMessage}<br>
+                                    <small>This may be due to CORS restrictions. Try using a CORS proxy or check the console for details.</small>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============================================
+        // DATA REFRESH
+        // ============================================
+        async function refreshAllPools() {
+            if (isRefreshing) return;
+            isRefreshing = true;
+
+            const btn = document.querySelector('.refresh-btn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            // Initialize loading state
+            for (const poolKey of Object.keys(POOLS)) {
+                if (!poolData[poolKey]) poolData[poolKey] = {};
+                poolData[poolKey].loading = true;
+            }
+            renderPools();
+
+            // Fetch data for each address
+            const fetchPromises = monitoredAddresses.map(async ({ pool, address }) => {
+                try {
+                    const data = await fetchPoolData(pool, address);
+                    if (!poolData[pool]) poolData[pool] = {};
+                    poolData[pool][address] = data;
+                } catch (error) {
+                    if (!poolData[pool]) poolData[pool] = {};
+                    poolData[pool][address] = {
+                        error: error.message,
+                        workers: [],
+                        hashrate: 0
+                    };
+                }
+            });
+
+            await Promise.all(fetchPromises);
+
+            // Clear loading state
+            for (const poolKey of Object.keys(POOLS)) {
+                if (poolData[poolKey]) {
+                    poolData[poolKey].loading = false;
+                }
+            }
+
+            renderPools();
+            updateLastUpdated();
+
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            isRefreshing = false;
+        }
+
+        function updateLastUpdated() {
+            const el = document.getElementById('lastUpdated');
+            const now = new Date();
+            el.textContent = `Last updated: ${now.toLocaleTimeString()}`;
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        function init() {
+            loadTheme();
+            loadAddresses();
+            renderSavedAddresses();
+            renderPools();
+
+            if (monitoredAddresses.length > 0) {
+                refreshAllPools();
+            }
+
+            // Set up auto-refresh
+            if (CONFIG.refreshInterval > 0) {
+                setInterval(() => {
+                    if (monitoredAddresses.length > 0) {
+                        refreshAllPools();
+                    }
+                }, CONFIG.refreshInterval);
+            }
+        }
+
+        // Start the dashboard
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Allow Enter key to add address
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && document.activeElement.id === 'addressInput') {
+                addAddress();
+            }
+        });
+    </script>
+</body>
+</html>
